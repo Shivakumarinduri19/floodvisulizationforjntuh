@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <script src="https://cesium.com/downloads/cesiumjs/releases/1.114/Build/Cesium/Cesium.js"></script>
+  <link href="https://cesium.com/downloads/cesiumjs/releases/1.114/Build/Cesium/Widgets/widgets.css" rel="stylesheet">
+  <style>
+    #cesiumContainer { width: 100%; height: 90vh; margin: 0; padding: 0; }
+    .toolbar { background: rgba(42, 42, 42, 0.8); padding: 10px; color: white; font-family: sans-serif; }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <strong>JNTUH Campus Flood AOI</strong> | 
+    Flood Level: <input type="range" id="floodSlider" min="480" max="505" value="480">
+  </div>
+  <div id="cesiumContainer"></div>
+
+  <script>
+    // 1. Initialize Cesium with your Access Token
+    Cesium.Ion.defaultAccessToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJqdGkiOiJlZjNkZThlNC0wN2YzLTQyMWYtODkzOS0wMGVkOTcyZjE4M2IiLCJpZCI6Mzg0MTI1LCJpYXQiOjE3Njk1NDU0ODZ9.zMPfHwOEcdSJm7U8UgIGfQ7seLzQJ1oVWGR0DLtZuIQ';
+
+    const viewer = new Cesium.Viewer('cesiumContainer', {
+      terrain: Cesium.Terrain.fromWorldTerrain(), // Essential for flood slope
+      baseLayerPicker: false,
+      sceneModePicker: false
+    });
+
+    // 2. Load 3D Buildings for Hyderabad
+    async function addBuildings() {
+      try {
+        const buildings = await Cesium.createOsmBuildingsAsync();
+        viewer.scene.primitives.add(buildings);
+      } catch (error) {
+        console.error("Error loading buildings:", error);
+      }
+    }
+    addBuildings();
+
+    // 3. Define the JNTUH AOI (Campus Boundary)
+    const jntuhBoundary = Cesium.Cartesian3.fromDegreesArray([
+      78.3885, 17.4975, // NW Corner
+      78.3970, 17.4975, // NE Corner
+      78.3970, 17.4895, // SE Corner
+      78.3885, 17.4895  // SW Corner
+    ]);
+
+    // 4. Create the Flood Entity
+    const floodEntity = viewer.entities.add({
+      name: "Campus Flood Zone",
+      polygon: {
+        hierarchy: jntuhBoundary,
+        height: 485, // Current water surface elevation
+        material: Cesium.Color.SKYBLUE.withAlpha(0.6),
+        outline: true,
+        outlineColor: Cesium.Color.WHITE
+      }
+    });
+
+    // 5. Camera positioning to focus on Kukatpally JNTUH
+    viewer.camera.flyTo({
+      destination: Cesium.Cartesian3.fromDegrees(78.3925, 17.4935, 800),
+      orientation: {
+        heading: Cesium.Math.toRadians(0),
+        pitch: Cesium.Math.toRadians(-35),
+        roll: 0
+      }
+    });
+
+    // 6. Interactive Slider Logic
+    document.getElementById('floodSlider').addEventListener('input', function(e) {
+      const level = parseFloat(e.target.value);
+      floodEntity.polygon.height = level;
+    });
+
+  </script>
+</body>
+</html>
